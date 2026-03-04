@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Authentication</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .record-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .record-btn.recording {
+            background: #e53e3e;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .prompt-box {
+            background: #f7fafc;
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .prompt-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .progress {
+            margin: 20px 0;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #667eea;
+            transition: width 0.3s;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .result-box {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .recordings-list {
+            margin: 15px 0;
+        }
+
+        .recording-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .recording-item.completed {
+            background: #d4edda;
+        }
+
+        .recording-icon {
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Voice Authentication</h1>
+        <p class="subtitle">Secure authentication using your voice and passphrase</p>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('enroll')">Enroll</button>
+            <button class="tab" onclick="switchTab('verify')">Verify</button>
+        </div>
+
+        <!-- Enrollment Section -->
+        <div id="enroll-section" class="section active">
+            <div id="enroll-start" class="step">
+                <div class="form-group">
+                    <label for="enroll-user-id">User ID</label>
+                    <input type="text" id="enroll-user-id" placeholder="Enter your user ID">
+                </div>
+                <button onclick="startEnrollment()">Start Enrollment</button>
+            </div>
+
+            <div id="enroll-challenges" class="step hidden">
+                <div class="progress">
+                    <span id="challenge-progress-text">Recording challenge 1 of 3</span>
+                    <div class="progress-bar">
+                        <div id="challenge-progress-bar" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="prompt-box">
+                    <p style="font-size: 12px; color: #666; margin-bottom: 8px;">Say this phrase:</p>
+                    <p class="prompt-text" id="current-prompt">Loading...</p>
+                </div>
+
+                <div class="recordings-list" id="challenge-recordings"></div>
+                <div id="challenge-feedback"></div>
+
+                <button id="challenge-record-btn" class="record-btn" onclick="toggleChallengeRecording()">
+                    🎙️ Click to Record
+                </button>
+            </div>
+
+            <div id="enroll-passphrase" class="step hidden">
+                <div class="alert alert-info">
+                    Challenge recordings completed! Now choose your passphrase.
+                </div>
+
+                <div class="form-group">
+                    <label for="passphrase-input">Choose Your Passphrase</label>
+                    <input type="text" id="passphrase-input" placeholder="e.g., open sesame garden">
+                </div>
+
+                <div class="prompt-box">
+                    <p style="font-size: 12px; color: #666; margin-bottom: 8px;">Record your passphrase:</p>
+                    <p class="prompt-text" id="passphrase-display">-</p>
+                </div>
+
+                <button id="passphrase-record-btn" class="record-btn" onclick="togglePassphraseRecording()">
+                    🎙️ Click to Record Passphrase
+                </button>
+
+                <button onclick="submitEnrollment()" id="submit-enrollment-btn" style="width: 100%; margin-top: 20px;" disabled>
+                    Complete Enrollment
+                </button>
+            </div>
+
+            <div id="enroll-result" class="step hidden"></div>
+        </div>
+
+        <!-- Verification Section -->
+        <div id="verify-section" class="section">
+            <div id="verify-start" class="step">
+                <div class="form-group">
+                    <label for="verify-user-id">User ID</label>
+                    <input type="text" id="verify-user-id" placeholder="Enter your user ID">
+                </div>
+                <button onclick="loadPassphrase()">Load Passphrase</button>
+            </div>
+
+            <div id="verify-record" class="step hidden">
+                <div class="prompt-box">
+                    <p style="font-size: 12px; color: #666; margin-bottom: 8px;">Say your passphrase:</p>
+                    <p class="prompt-text" id="verify-passphrase-display">Loading...</p>
+                </div>
+
+                <button id="verify-record-btn" class="record-btn" onclick="toggleVerifyRecording()">
+                    🎙️ Hold to Record
+                </button>
+
+                <button onclick="submitVerification()" id="submit-verify-btn" style="width: 100%; margin-top: 20px;" disabled>
+                    Verify Authentication
+                </button>
+            </div>
+
+            <div id="verify-result" class="step hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://10.10.0.218:8000';  // CHANGE THIS TO YOUR API SERVER
+        
+        // Check for secure context and getUserMedia support
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            window.addEventListener('DOMContentLoaded', () => {
+                const isLocalhost = window.location.hostname === 'localhost' || 
+                                   window.location.hostname === '127.0.0.1' ||
+                                   window.location.hostname === '';
+                const protocol = window.location.protocol;
+                
+                document.querySelector('.container').innerHTML = `
+                    <h1>⚠️ Microphone Access Not Available</h1>
+                    <div class="alert alert-error">
+                        <strong>Secure Context Required</strong><br><br>
+                        Voice authentication requires microphone access, which is only available in secure contexts:
+                        <ul style="margin-top: 10px; margin-left: 20px;">
+                            <li>Served from <strong>localhost</strong> (any port)</li>
+                            <li>Or via <strong>HTTPS</strong></li>
+                        </ul>
+                        <br>
+                        <strong>Current Setup:</strong><br>
+                        - Protocol: ${protocol}<br>
+                        - Hostname: ${window.location.hostname}<br>
+                        - Is Localhost: ${isLocalhost}<br><br>
+                        
+                        <strong>Solutions:</strong><br>
+                        ${protocol === 'file:' ? 
+                            '✗ Cannot use file:// - Must serve via HTTP server<br>' : 
+                            protocol === 'http:' && !isLocalhost ? 
+                            '✗ HTTP from remote host - Use HTTPS or serve from localhost<br>' : 
+                            '✓ Configuration looks correct - check browser permissions<br>'
+                        }
+                        ${protocol === 'file:' ? `
+                        <br>To serve locally, run in terminal:<br>
+                        <code style="background: #f0f0f0; padding: 5px; display: block; margin-top: 5px;">
+                        cd ${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'))}<br>
+                        python3 -m http.server 8080
+                        </code>
+                        Then visit: <a href="http://localhost:8080">http://localhost:8080</a>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        }
+        
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let enrollmentState = {
+            userId: '',
+            challengeId: '',
+            prompts: [],
+            currentPromptIndex: 0,
+            challengeRecordings: [],
+            challengeChecks: [],
+            passphraseText: '',
+            passphraseRecording: null
+        };
+        let verifyState = {
+            userId: '',
+            recording: null
+        };
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tab}-section`).classList.add('active');
+            
+            // Reset states
+            resetEnrollment();
+            resetVerification();
+        }
+
+        function resetEnrollment() {
+            document.getElementById('enroll-start').classList.remove('hidden');
+            document.getElementById('enroll-challenges').classList.add('hidden');
+            document.getElementById('enroll-passphrase').classList.add('hidden');
+            document.getElementById('enroll-result').classList.add('hidden');
+            document.getElementById('enroll-user-id').value = '';
+            enrollmentState = {
+                userId: '',
+                challengeId: '',
+                prompts: [],
+                currentPromptIndex: 0,
+                challengeRecordings: [],
+                challengeChecks: [],
+                passphraseText: '',
+                passphraseRecording: null
+            };
+            document.getElementById('challenge-feedback').innerHTML = '';
+        }
+
+        function resetVerification() {
+            document.getElementById('verify-start').classList.remove('hidden');
+            document.getElementById('verify-record').classList.add('hidden');
+            document.getElementById('verify-result').classList.add('hidden');
+            document.getElementById('verify-user-id').value = '';
+            verifyState = { userId: '', recording: null };
+        }
+
+        async function startEnrollment() {
+            const userId = document.getElementById('enroll-user-id').value.trim();
+            if (!userId) {
+                alert('Please enter a user ID');
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('user_id', userId);
+
+                const response = await fetch(`${API_BASE}/enroll/start`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!data.enrollment_required) {
+                    showAlert('enroll-start', 'info', 'User already enrolled. Please use Verify tab.');
+                    return;
+                }
+
+                enrollmentState.userId = userId;
+                enrollmentState.challengeId = data.challenge_id;
+                enrollmentState.prompts = data.prompts;
+                enrollmentState.currentPromptIndex = 0;
+
+                document.getElementById('enroll-start').classList.add('hidden');
+                document.getElementById('enroll-challenges').classList.remove('hidden');
+                updateChallengeUI();
+            } catch (error) {
+                alert('Error starting enrollment: ' + error.message);
+            }
+        }
+
+        function updateChallengeUI() {
+            const index = enrollmentState.currentPromptIndex;
+            const total = enrollmentState.prompts.length;
+            
+            document.getElementById('challenge-progress-text').textContent = 
+                `Recording challenge ${index + 1} of ${total}`;
+            document.getElementById('challenge-progress-bar').style.width = 
+                `${(index / total) * 100}%`;
+            document.getElementById('current-prompt').textContent = 
+                enrollmentState.prompts[index];
+
+            // Update recordings list
+            const list = document.getElementById('challenge-recordings');
+            list.innerHTML = '';
+            enrollmentState.challengeRecordings.forEach((rec, i) => {
+                const check = enrollmentState.challengeChecks[i];
+                const item = document.createElement('div');
+                item.className = 'recording-item completed';
+                item.innerHTML = `
+                    <span>✅ Challenge ${i + 1}: ${check?.recognized || 'Recorded'}</span>
+                    <span class="recording-icon">🎵</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        async function validateChallengeRecording(blob, expectedPrompt) {
+            const formData = new FormData();
+            formData.append('prompt', expectedPrompt);
+            formData.append('file', blob, 'challenge.webm');
+
+            const response = await fetch(`${API_BASE}/enroll/check-challenge`, {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.detail || 'Failed to check challenge recording');
+            }
+            return data;
+        }
+
+        async function toggleChallengeRecording() {
+            const btn = document.getElementById('challenge-record-btn');
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                btn.textContent = '🎙️ Hold to Record';
+                btn.classList.remove('recording');
+            } else {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioChunks = [];
+                    
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                    mediaRecorder.onstop = async () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        stream.getTracks().forEach(track => track.stop());
+
+                        btn.disabled = true;
+                        btn.textContent = '⏳ Checking...';
+
+                        try {
+                            const promptIndex = enrollmentState.currentPromptIndex;
+                            const expectedPrompt = enrollmentState.prompts[promptIndex];
+                            const check = await validateChallengeRecording(blob, expectedPrompt);
+
+                            const feedback = document.getElementById('challenge-feedback');
+                            const scorePct = (check.score * 100).toFixed(1);
+                            if (check.matched) {
+                                feedback.innerHTML = `
+                                    <div class="alert alert-success">
+                                        <strong>Challenge ${promptIndex + 1} matched.</strong><br>
+                                        Recognized: ${check.recognized}<br>
+                                        Match score: ${scorePct}%
+                                    </div>
+                                `;
+                                enrollmentState.challengeRecordings.push(blob);
+                                enrollmentState.challengeChecks.push(check);
+
+                                if (enrollmentState.currentPromptIndex < enrollmentState.prompts.length - 1) {
+                                    enrollmentState.currentPromptIndex++;
+                                    updateChallengeUI();
+                                } else {
+                                    document.getElementById('enroll-challenges').classList.add('hidden');
+                                    document.getElementById('enroll-passphrase').classList.remove('hidden');
+                                }
+                            } else {
+                                feedback.innerHTML = `
+                                    <div class="alert alert-error">
+                                        <strong>Challenge ${promptIndex + 1} did not match.</strong><br>
+                                        Expected: ${check.expected}<br>
+                                        Recognized: ${check.recognized || '(no speech detected)'}<br>
+                                        Match score: ${scorePct}%
+                                    </div>
+                                `;
+                            }
+                        } catch (error) {
+                            showAlert('enroll-challenges', 'error', `Challenge check failed: ${error.message}`);
+                        } finally {
+                            btn.disabled = false;
+                            btn.textContent = '🎙️ Hold to Record';
+                            btn.classList.remove('recording');
+                        }
+                    };
+                    
+                    mediaRecorder.start();
+                    btn.textContent = '⏹️ Stop Recording';
+                    btn.classList.add('recording');
+                } catch (error) {
+                    alert('Error accessing microphone: ' + error.message);
+                }
+            }
+        }
+
+        document.getElementById('passphrase-input').addEventListener('input', (e) => {
+            const text = e.target.value.trim();
+            enrollmentState.passphraseText = text;
+            document.getElementById('passphrase-display').textContent = text || '-';
+        });
+
+        async function togglePassphraseRecording() {
+            const btn = document.getElementById('passphrase-record-btn');
+            
+            if (!enrollmentState.passphraseText) {
+                alert('Please enter a passphrase first');
+                return;
+            }
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                btn.textContent = '🎙️ Hold to Record Passphrase';
+                btn.classList.remove('recording');
+            } else {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioChunks = [];
+                    
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        enrollmentState.passphraseRecording = blob;
+                        
+                        stream.getTracks().forEach(track => track.stop());
+                        
+                        document.getElementById('submit-enrollment-btn').disabled = false;
+                        btn.textContent = '✅ Passphrase Recorded';
+                    };
+                    
+                    mediaRecorder.start();
+                    btn.textContent = '⏹️ Stop Recording';
+                    btn.classList.add('recording');
+                } catch (error) {
+                    alert('Error accessing microphone: ' + error.message);
+                }
+            }
+        }
+
+        async function submitEnrollment() {
+            const btn = document.getElementById('submit-enrollment-btn');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+
+            try {
+                const formData = new FormData();
+                formData.append('user_id', enrollmentState.userId);
+                formData.append('challenge_id', enrollmentState.challengeId);
+                formData.append('passphrase', enrollmentState.passphraseText);
+                
+                enrollmentState.challengeRecordings.forEach((blob, i) => {
+                    formData.append('challenge_files', blob, `challenge_${i}.webm`);
+                });
+                
+                formData.append('passphrase_file', enrollmentState.passphraseRecording, 'passphrase.webm');
+
+                const response = await fetch(`${API_BASE}/enroll/complete`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('enroll-passphrase').classList.add('hidden');
+                    document.getElementById('enroll-result').innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>✅ Enrollment Successful!</strong>
+                        </div>
+                        <div class="result-box">
+                            <div class="result-item">
+                                <span class="result-label">User ID:</span>
+                                <span class="result-value">${data.user_id}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Passphrase:</span>
+                                <span class="result-value">${data.passphrase}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Passphrase Match:</span>
+                                <span class="result-value">${(data.passphrase_text_score * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                        <button onclick="resetEnrollment()" style="width: 100%; margin-top: 20px;">
+                            Enroll Another User
+                        </button>
+                    `;
+                    document.getElementById('enroll-result').classList.remove('hidden');
+                } else {
+                    throw new Error(data.detail || 'Enrollment failed');
+                }
+            } catch (error) {
+                alert('Error completing enrollment: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = 'Complete Enrollment';
+            }
+        }
+
+        async function loadPassphrase() {
+            const userId = document.getElementById('verify-user-id').value.trim();
+            if (!userId) {
+                alert('Please enter a user ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/passphrase/${userId}`);
+                
+                if (!response.ok) {
+                    throw new Error('User not enrolled');
+                }
+
+                const data = await response.json();
+                verifyState.userId = userId;
+
+                document.getElementById('verify-start').classList.add('hidden');
+                document.getElementById('verify-record').classList.remove('hidden');
+                document.getElementById('verify-passphrase-display').textContent = data.passphrase;
+            } catch (error) {
+                alert('Error: ' + error.message + '. Please enroll first.');
+            }
+        }
+
+        async function toggleVerifyRecording() {
+            const btn = document.getElementById('verify-record-btn');
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                btn.textContent = '🎙️ Hold to Record';
+                btn.classList.remove('recording');
+            } else {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioChunks = [];
+                    
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        verifyState.recording = blob;
+                        
+                        stream.getTracks().forEach(track => track.stop());
+                        
+                        document.getElementById('submit-verify-btn').disabled = false;
+                        btn.textContent = '✅ Recording Complete';
+                    };
+                    
+                    mediaRecorder.start();
+                    btn.textContent = '⏹️ Stop Recording';
+                    btn.classList.add('recording');
+                } catch (error) {
+                    alert('Error accessing microphone: ' + error.message);
+                }
+            }
+        }
+
+        async function submitVerification() {
+            const btn = document.getElementById('submit-verify-btn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+
+            try {
+                const formData = new FormData();
+                formData.append('user_id', verifyState.userId);
+                formData.append('file', verifyState.recording, 'verify.webm');
+
+                const response = await fetch(`${API_BASE}/verify`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                document.getElementById('verify-record').classList.add('hidden');
+                
+                if (data.authenticated) {
+                    document.getElementById('verify-result').innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>✅ Authentication Successful!</strong>
+                        </div>
+                        <div class="result-box">
+                            <div class="result-item">
+                                <span class="result-label">Voice Match Score:</span>
+                                <span class="result-value">${(data.speaker_score * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Threshold:</span>
+                                <span class="result-value">${(data.threshold * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Transcribed:</span>
+                                <span class="result-value">${data.transcribed}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Passphrase Match:</span>
+                                <span class="result-value">${(data.passphrase_match * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Average Predictions Match:</span>
+                                <span class="result-value">${data.avg_prediction * 100}%</span>
+                            </div>
+                        </div>
+                        <button onclick="resetVerification()" style="width: 100%; margin-top: 20px;">
+                            Verify Again
+                        </button>
+                    `;
+                } else {
+                    document.getElementById('verify-result').innerHTML = `
+                        <div class="alert alert-error">
+                            <strong>❌ Authentication Failed</strong><br>
+                            Reason: ${data.reason}
+                        </div>
+                        <div class="result-box">
+                            ${data.score ? `
+                            <div class="result-item">
+                                <span class="result-label">Voice Match Score:</span>
+                                <span class="result-value">${(data.score * 100).toFixed(1)}%</span>
+                            </div>
+                            ` : ''}
+                            ${data.transcribed ? `
+                            <div class="result-item">
+                                <span class="result-label">Transcribed:</span>
+                                <span class="result-value">${data.transcribed}</span>
+                            </div>
+                            ` : ''}
+                            ${data.passphrase_score ? `
+                            <div class="result-item">
+                                <span class="result-label">Passphrase Match:</span>
+                                <span class="result-value">${(data.passphrase_score * 100).toFixed(1)}%</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                        <button onclick="resetVerification()" style="width: 100%; margin-top: 20px;">
+                            Try Again
+                        </button>
+                    `;
+                }
+                
+                document.getElementById('verify-result').classList.remove('hidden');
+            } catch (error) {
+                alert('Error during verification: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = 'Verify Authentication';
+            }
+        }
+
+        function showAlert(containerId, type, message) {
+            const container = document.getElementById(containerId);
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            container.insertBefore(alert, container.firstChild);
+            setTimeout(() => alert.remove(), 5000);
+        }
+    </script>
+</body>
+</html>
